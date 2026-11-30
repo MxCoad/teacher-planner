@@ -32,3 +32,17 @@ create policy "Delete own planner" on public.planner_state
 
 -- Make the API notice the new table straight away.
 notify pgrst, 'reload schema';
+
+-- ---------- Projector board live relay (added with the board sizes) ----------
+-- Lets a teacher's own signed-in devices pass board changes to each other on a
+-- private broadcast channel named "board:<their user id>". Broadcast messages
+-- are relayed, not stored. Safe to run again.
+drop policy if exists "Board relay: listen to own channel" on realtime.messages;
+create policy "Board relay: listen to own channel" on realtime.messages
+  for select to authenticated
+  using (realtime.messages.extension = 'broadcast' and (select realtime.topic()) = 'board:' || (select auth.uid())::text);
+
+drop policy if exists "Board relay: send on own channel" on realtime.messages;
+create policy "Board relay: send on own channel" on realtime.messages
+  for insert to authenticated
+  with check (realtime.messages.extension = 'broadcast' and (select realtime.topic()) = 'board:' || (select auth.uid())::text);

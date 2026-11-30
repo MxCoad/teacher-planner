@@ -10,7 +10,8 @@ Built in Rapid Application Development cycles: each prototype is used in real sc
 - Type a name and add it to either side. On the sad side, +1 adds a warning; the third shows as a detention. Arrows move someone across, × takes them off.
 - Three sizes for the floating and pop-out board, picked on the Board page: **Standard**, **Compact** (a small corner window, buttons show on hover) and **Strip** (a short bar with names side by side).
 - **Float on top of slides** (Chrome and Edge) opens a small window that stays above PowerPoint and Google Slides; drag it to the projector screen. **Pop out** opens the board in its own window, with a full-screen button. Changes show in every open copy.
-- Names stay on this device only: they are kept apart from the synced planner, the board starts empty each day and when you change class, and Sign out and clear removes them.
+- **Live from your phone**: when signed in, an open board joins a private live relay for your account. Add or move a name on your phone's Board page and it appears on the projector straight away (and the other way round). A board that opens asks the others for what they're showing. Needs the board relay part of `supabase/setup.sql` run once.
+- Names are never saved on the server: the relay only passes them on. Each device keeps the board apart from the synced planner, it starts empty each day and when you change class, and Sign out and clear removes it.
 
 ## Prototype P5: units and cover
 
