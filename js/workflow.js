@@ -177,15 +177,31 @@ function plannedLessons(name, fromIso, toIso) {
 function rollOn(srcClass, fromIso, toIso, dstClass, startIso) {
   const src = plannedLessons(srcClass, fromIso, toIso);
   if (!src.length) { toast(`No plans for ${srcClass} between ${longDate(fromIso)} and ${longDate(toIso)}.`); return; }
-  const targets = classLessonsFrom(dstClass, parseIso(startIso), src.length);
+  const ks3 = keyStageOf(dstClass) === "KS3";
+  const targets = classLessonsFrom(dstClass, parseIso(startIso), ks3 ? src.length * 3 : src.length);
   if (!targets.length) { toast(`${dstClass} has no lessons from ${longDate(startIso)}.`); return; }
+  // KS3 units never run past a half term: a unit's plans that would land
+  // after the break are dropped, and the next unit starts after it.
+  const pairs = [], dropped = [];
+  let ti = 0, unit = "", unitEnd = "";
+  for (const s of src) {
+    if (ti >= targets.length) break;
+    const t = targets[ti], u = s.p.unit || "";
+    if (ks3 && u && u === unit && iso(t.date) > unitEnd) { dropped.push(s); continue; }
+    if (u !== unit) { unit = u; unitEnd = halfTermEnd(t.date).last; }
+    pairs.push([t, s]);
+    ti++;
+  }
+  if (!pairs.length) { toast(`Nothing to copy into ${dstClass}.`); return; }
   const snap = newSnap();
-  targets.forEach((l, i) => { remember(snap, "notes", l.key); putPlan(l, src[i].p); });
+  for (const [l, s] of pairs) { remember(snap, "notes", l.key); putPlan(l, s.p); }
   save();
   rollOpen = false;
   route();
-  const short = src.length > targets.length ? ` ${src.length - targets.length} didn't fit before the end of term.` : "";
-  offerUndo(`Copied ${targets.length} plan${targets.length === 1 ? "" : "s"} into ${dstClass} from ${shortDate(targets[0].date)}.${short}`, snap);
+  const left = src.length - pairs.length - dropped.length;
+  const short = left > 0 ? ` ${left} didn't fit before the end of term.` : "";
+  const drop = dropped.length ? ` ${dropped.length} dropped because KS3 units end at a half term.` : "";
+  offerUndo(`Copied ${pairs.length} plan${pairs.length === 1 ? "" : "s"} into ${dstClass} from ${shortDate(pairs[0][0].date)}.${drop}${short}`, snap);
 }
 
 // ---------- disrupted days ----------
