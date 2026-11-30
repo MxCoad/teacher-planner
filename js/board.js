@@ -53,7 +53,31 @@ function warningDots(n) {
   return `<span class="bd-dots" aria-label="${n} warning${n === 1 ? "" : "s"}">${Array.from({ length: WARNINGS_FOR_DETENTION - 1 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;
 }
 
+// ---------- layouts ----------
+// How the floating and pop-out board looks. A setting for this device only.
+const LAYOUT_KEY = "planner.boardLayout";
+const LAYOUTS = {
+  standard: { label: "Standard", w: 460, h: 520, about: "Two tall columns with big names." },
+  compact: { label: "Compact", w: 300, h: 340, about: "A small corner window; the buttons show when you point at a name." },
+  strip: { label: "Strip", w: 760, h: 150, about: "A short bar for the top or bottom of the screen, names side by side." },
+};
+function boardLayout() {
+  try { const v = localStorage.getItem(LAYOUT_KEY); if (LAYOUTS[v]) return v; } catch {}
+  return "standard";
+}
+function setBoardLayout(v) {
+  if (!LAYOUTS[v]) return;
+  try { localStorage.setItem(LAYOUT_KEY, v); } catch {}
+  const { w, h } = LAYOUTS[v];
+  // Resizing needs a click in this window; if the browser refuses, the
+  // window keeps its size and can be dragged to fit.
+  if (pipWin) { try { pipWin.resizeTo(w, h); } catch {} }
+  if (document.body.classList.contains("board-only")) { try { window.resizeTo(w + 16, h + 60); } catch {} }
+  if (/^#\/board(\/)?$/.test(location.hash)) route(); else drawBoards();
+}
+
 function boardMarkup(b, mode) {
+  const ly = boardLayout();
   const chip = (side, p) => `<li class="bd-chip ${side === "bad" && p.n >= WARNINGS_FOR_DETENTION ? "det" : ""}">
     <span class="bd-name">${esc(p.name)}</span>
     ${side === "bad" ? warningDots(p.n || 1) : ""}
@@ -67,10 +91,10 @@ function boardMarkup(b, mode) {
     const list = b[side];
     return `<section class="bd-col ${side}">
       <header>${side === "good" ? FACE_HAPPY : FACE_SAD}<span>${side === "good" ? "Doing well" : "Warnings"}</span></header>
-      <ul>${list.map((p) => chip(side, p)).join("") || `<li class="bd-empty">${side === "good" ? "Who's working hard?" : "Nobody. Keep it that way!"}</li>`}</ul>
+      <ul>${list.map((p) => chip(side, p)).join("") || `<li class="bd-empty">${side === "good" ? (ly === "standard" ? "Who's working hard?" : "Who's next?") : (ly === "standard" ? "Nobody. Keep it that way!" : "Nobody!")}</li>`}</ul>
     </section>`;
   };
-  return `<div class="bd ${mode}">
+  return `<div class="bd ${mode} ly-${ly}">
     <div class="bd-top"><b>${esc(b.cls || "Class board")}</b><span class="bd-hint">${mode === "page" ? "" : `<button type="button" data-b="full" title="Full screen">⛶</button>`}</span></div>
     <div class="bd-cols">${col("good")}${col("bad")}</div>
     <form class="bd-add" data-b-add>
@@ -111,6 +135,46 @@ const BOARD_CSS = `
 .bd-add button { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
 .bd-add button svg { width: 1.5em; height: 1.5em; }
 @media (max-width: 380px) { .bd-name { font-size: 1.1em; } }
+/* Compact: a small corner window. */
+.bd.ly-compact { font-size: 13px; gap: 6px; }
+.bd.ly-compact.float, .bd.ly-compact.window { padding: 6px; }
+.bd.ly-compact .bd-top { font-size: 1em; }
+.bd.ly-compact .bd-cols { gap: 6px; }
+.bd.ly-compact .bd-col { padding: 5px; border-radius: 8px; }
+.bd.ly-compact .bd-col header { font-size: .9em; gap: 5px; margin-bottom: 4px; }
+.bd.ly-compact .bd-col header svg { width: 1.9em; height: 1.9em; }
+.bd.ly-compact .bd-col ul { gap: 4px; }
+.bd.ly-compact .bd-chip { padding: 3px 5px; gap: 4px; flex-wrap: wrap; }
+.bd.ly-compact .bd-name { font-size: 1.15em; }
+.bd.ly-compact .bd-dots i { width: 9px; height: 9px; }
+.bd.ly-compact .bd-tools { display: none; }
+.bd.ly-compact .bd-chip:hover .bd-tools, .bd.ly-compact .bd-chip:focus-within .bd-tools { display: inline-flex; }
+.bd.ly-compact button { padding: 1px 5px; }
+.bd.ly-compact .bd-add input { padding: 3px 6px; }
+.bd.ly-compact.page { min-height: 340px; max-width: 300px; }
+
+/* Strip: one short bar, happy names | sad names | add. */
+.bd.ly-strip { flex-direction: row; gap: 6px; font-size: 14px; }
+.bd.ly-strip.float, .bd.ly-strip.window { padding: 6px; }
+.bd.ly-strip.page { min-height: 0; height: 150px; }
+.bd.ly-strip .bd-top { display: none; }
+.bd.ly-strip .bd-cols { flex: 1; gap: 6px; }
+.bd.ly-strip .bd-col { flex-direction: row; align-items: flex-start; gap: 6px; padding: 5px; border-radius: 8px; }
+.bd.ly-strip .bd-col header { margin: 0; flex-direction: column; font-size: .7em; text-align: center; gap: 2px; }
+.bd.ly-strip .bd-col header svg { width: 3em; height: 3em; }
+.bd.ly-strip .bd-col header span { display: none; }
+.bd.ly-strip .bd-col ul { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 4px; flex: 1; height: 100%; }
+.bd.ly-strip .bd-chip { padding: 3px 7px; gap: 4px; border-radius: 99px; }
+.bd.ly-strip .bd-name { font-size: 1.1em; flex: none; }
+.bd.ly-strip .bd-chip.det .bd-det { font-size: .7em; }
+.bd.ly-strip .bd-dots i { width: 8px; height: 8px; }
+.bd.ly-strip .bd-tools { display: none; }
+.bd.ly-strip .bd-chip:hover .bd-tools, .bd.ly-strip .bd-chip:focus-within .bd-tools { display: inline-flex; }
+.bd.ly-strip button { padding: 0 5px; }
+.bd.ly-strip .bd-add { flex-direction: column; width: 110px; flex: none; gap: 4px; }
+.bd.ly-strip .bd-add input { padding: 3px 6px; flex: none; }
+.bd.ly-strip .bd-add button { justify-content: center; }
+.bd-layouts { margin-bottom: 6px; }
 body.board-only .nav, body.board-only .banner, body.board-only #toast { display: none; }
 `;
 
@@ -147,6 +211,9 @@ function renderBoard(arg) {
           <h3>Showing it on the projector</h3>
           <p class="small">${canFloat ? "<b>Float on top of slides</b> opens a small window that stays above PowerPoint and Google Slides. Drag it to the projector screen and resize it. It closes if you close this tab."
             : "This browser can't keep a window on top. Use Chrome on the school PC for that."} <b>Pop out</b> opens the board in its own window; press ⛶ in it to fill the screen.</p>
+          <p class="small"><b>Size</b></p>
+          <div class="btnrow bd-layouts">${Object.entries(LAYOUTS).map(([k, v]) => `<button class="btn small ${k === boardLayout() ? "" : "ghost"}" data-action="board-layout" data-ly="${k}" aria-pressed="${k === boardLayout()}">${v.label}</button>`).join("")}</div>
+          <p class="small muted">${esc(LAYOUTS[boardLayout()].about)} The board on this page shows the size you picked.</p>
           <p class="small muted">Tap +1 to add a warning. The third warning shows as a detention. Use the arrows to move someone across.</p>
         </section>
         <section class="panel">
@@ -223,7 +290,8 @@ function boardSubmit(e, doc) {
 async function openFloating() {
   if (pipWin) { pipWin.focus(); return; }
   try {
-    pipWin = await documentPictureInPicture.requestWindow({ width: 460, height: 520 });
+    const { w, h } = LAYOUTS[boardLayout()];
+    pipWin = await documentPictureInPicture.requestWindow({ width: w, height: h });
   } catch {
     toast("The floating window was blocked. Try Pop out instead.");
     return;
@@ -241,7 +309,8 @@ async function openFloating() {
 
 function openPopout() {
   const url = location.href.split("#")[0] + "#/board/window";
-  const w = window.open(url, "planner-board", "popup,width=520,height=620");
+  const { w: lw, h: lh } = LAYOUTS[boardLayout()];
+  const w = window.open(url, "planner-board", `popup,width=${lw + 16},height=${lh + 60}`);
   if (!w) toast("The pop-out was blocked. Allow pop-ups for the planner and try again.");
 }
 
@@ -254,6 +323,7 @@ function handleBoardAction(act, el) {
   }
   if (act === "board-float") { openFloating(); return true; }
   if (act === "board-popout") { openPopout(); return true; }
+  if (act === "board-layout") { setBoardLayout(el.dataset.ly); return true; }
   if (act === "board-clear") {
     const old = loadBoard();
     saveBoard(emptyBoard(old.cls));
@@ -280,5 +350,5 @@ function handleBoardChange(el) {
   document.addEventListener("click", (e) => { if (boardClick(e, document)) e.stopPropagation(); }, true);
   document.addEventListener("submit", (e) => { if (boardSubmit(e, document)) e.stopPropagation(); }, true);
   // A change made in another window (the pop-out, or the main tab) shows here too.
-  window.addEventListener("storage", (e) => { if (e.key === BOARD_KEY) drawBoards(); });
+  window.addEventListener("storage", (e) => { if (e.key === BOARD_KEY || e.key === LAYOUT_KEY) drawBoards(); });
 })();
