@@ -6,9 +6,14 @@
 // It can float above everything (Chrome's Document Picture-in-Picture), open
 // as a separate pop-out window, or fill the screen.
 //
-// Names stay on this device only. They live in their own storage key, are
-// never part of the synced planner, and the board starts empty each day and
-// for each new class. Signing out and clearing the device removes them too.
+// Names are never saved on the server. Each device keeps the board in its own
+// storage key, outside the synced planner, and it starts empty each day and
+// for each new class. Signing out and clearing the device removes it too.
+//
+// When signed in, an open board joins a live relay (a Supabase Realtime
+// broadcast channel private to the teacher's account). A change on one device
+// is sent straight to the others that have the board open; the server passes
+// it on and keeps nothing.
 
 const BOARD_KEY = "planner.board.v1";
 const WARNINGS_FOR_DETENTION = 3;
@@ -22,9 +27,64 @@ function loadBoard() {
   } catch {}
   return emptyBoard(currentClass());
 }
-function saveBoard(b) {
+// A local change is stamped and sent to the other devices; one that came
+// from another device is only stored and drawn.
+function saveBoard(b, fromRelay) {
+  if (!fromRelay) b.at = Date.now();
   try { localStorage.setItem(BOARD_KEY, JSON.stringify(b)); } catch {}
   drawBoards();
+  if (!fromRelay) relaySend("board", b);
+}
+
+// ---------- live relay between devices ----------
+const relay = { ch: null, uid: null, status: "off" }; // off | connecting | live | error
+
+async function relayConnect() {
+  const uid = sync.client && sync.user ? sync.user.id : null;
+  if (relay.uid === uid) return;
+  if (relay.ch) { try { sync.client.removeChannel(relay.ch); } catch {} relay.ch = null; }
+  relay.uid = uid;
+  relay.status = uid ? "connecting" : "off";
+  if (!uid) return relayLabel();
+  try { await sync.client.realtime.setAuth(); } catch {}
+  const ch = sync.client.channel(`board:${uid}`, { config: { private: true, broadcast: { self: false } } });
+  ch.on("broadcast", { event: "board" }, ({ payload }) => relayReceive(payload));
+  // A board that has just opened asks the others for what they're showing.
+  ch.on("broadcast", { event: "hello" }, () => { const b = loadBoard(); if (b.at) relaySend("board", b); });
+  ch.subscribe((s) => {
+    if (relay.ch !== ch) return;
+    if (s === "SUBSCRIBED") { relay.status = "live"; relaySend("hello", {}); }
+    else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") relay.status = "error";
+    else if (s === "CLOSED") relay.status = "off";
+    relayLabel();
+  });
+  relay.ch = ch;
+  relayLabel();
+}
+
+function relaySend(event, payload) {
+  if (relay.ch && relay.status === "live") relay.ch.send({ type: "broadcast", event, payload }).catch(() => {});
+}
+
+function relayReceive(b) {
+  if (!b || b.day !== iso(today()) || !Array.isArray(b.good) || !Array.isArray(b.bad)) return;
+  const tidy = (list, bad) => list.filter((p) => p && typeof p.name === "string").slice(0, 60)
+    .map((p) => ({ id: String(p.id || boardId()).slice(0, 20), name: p.name.slice(0, 40), ...(bad ? { n: Math.max(1, Math.min(WARNINGS_FOR_DETENTION, Number(p.n) || 1)) } : {}) }));
+  const mine = loadBoard();
+  if ((Number(b.at) || 0) <= (mine.at || 0)) return;
+  saveBoard({ day: b.day, cls: String(b.cls || "").slice(0, 80), good: tidy(b.good), bad: tidy(b.bad, true), at: Number(b.at) }, true);
+  if (/^#\/board\/?$/.test(location.hash)) { const sel = $("[data-board-class]"); if (sel && sel.value !== loadBoard().cls) route(); }
+}
+
+const RELAY_TEXT = {
+  off: () => syncConfigured() ? `<a href="#/account">Sign in</a> on each device to add names from your phone.` : "Live updates between devices aren't set up.",
+  connecting: () => "Connecting to your other devices...",
+  live: () => "Live: open the Board page on your phone (signed in) and changes show here straight away.",
+  error: () => "Can't reach your other devices. The network may be blocking the live connection, or the board relay isn't set up in Supabase yet.",
+};
+function relayLabel() {
+  const el = document.getElementById("relayStatus");
+  if (el) { el.innerHTML = RELAY_TEXT[relay.status](); el.dataset.status = relay.status; }
 }
 function clearBoardStore() { try { localStorage.removeItem(BOARD_KEY); } catch {} }
 
@@ -175,6 +235,8 @@ const BOARD_CSS = `
 .bd.ly-strip .bd-add input { padding: 3px 6px; flex: none; }
 .bd.ly-strip .bd-add button { justify-content: center; }
 .bd-layouts { margin-bottom: 6px; }
+#boardHost { min-width: 0; }
+@media (max-width: 600px) { .bd.page { min-height: 0; } .bd.page .bd-cols { min-height: 220px; } }
 body.board-only .nav, body.board-only .banner, body.board-only #toast { display: none; }
 `;
 
@@ -217,18 +279,21 @@ function renderBoard(arg) {
           <p class="small muted">Tap +1 to add a warning. The third warning shows as a detention. Use the arrows to move someone across.</p>
         </section>
         <section class="panel">
-          <h3>Names</h3>
-          <p class="small muted">Names stay on this computer only. They aren't synced or backed up, and the board starts empty each day and when you change class.</p>
+          <h3>Your phone and other devices</h3>
+          <p class="small" id="relayStatus"></p>
+          <p class="small muted">Names pass straight between your devices and are never saved on the server. Each device clears the board each day and when you change class.</p>
         </section>
       </aside>
     </div>`;
   if (pipWin) $("[data-action=board-float]")?.replaceChildren("Floating now");
   drawBoards();
+  relayLabel();
   setActiveNav("board");
 }
 
 // Draws the board everywhere it is showing: this page and the floating window.
 function drawBoards() {
+  relayConnect();
   const b = loadBoard();
   const host = document.getElementById("boardHost");
   if (host) host.innerHTML = boardMarkup(b, document.body.classList.contains("board-only") ? "window" : "page");
