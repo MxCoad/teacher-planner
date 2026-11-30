@@ -51,20 +51,24 @@ const demoPlan = (title) => `Starter (10 min): recap last lesson with three quic
 // What a lesson holds now, including demo content that hasn't been edited.
 function planOf(l) {
   const n = state.notes[l.key] || {};
-  let { title, plan } = n;
-  if (state.mode === "demo" && !n.moved && (title === undefined || plan === undefined)) {
+  let { title, plan, unit } = n;
+  if (state.mode === "demo" && !n.moved && (title === undefined || plan === undefined || !unit)) {
     const c = lessonContent(l.cls, l.date, l.period);
     if (title === undefined) title = c.title;
     if (plan === undefined) plan = demoPlan(title);
+    // Demo units repeat all year; number each time round so coverage reads sensibly.
+    if (!unit && UNITS[l.cls]) unit = c.cycle ? `${c.unit} (${c.cycle + 1})` : c.unit;
   }
-  return { title: title || "", plan: plan || "", links: (n.links || []).map((x) => ({ ...x })) };
+  return { title: title || "", plan: plan || "", unit: unit || "", links: (n.links || []).map((x) => ({ ...x })) };
 }
 const isEmptyPlan = (p) => !p.title.trim() && !p.plan.trim() && !p.links.length;
-const EMPTY_PLAN = { title: "", plan: "", links: [] };
+const EMPTY_PLAN = { title: "", plan: "", unit: "", links: [] };
 
+// The unit travels with the plan, so coverage follows pushes and copies.
 function putPlan(l, p, moved) {
   const old = state.notes[l.key] || {};
   const n = { ...old, title: p.title, plan: p.plan, links: p.links, cls: l.cls, t: Date.now() };
+  if (p.unit) n.unit = p.unit; else delete n.unit;
   if (moved) n.moved = moved; else delete n.moved;
   state.notes[l.key] = n;
 }
@@ -97,8 +101,12 @@ function undoLast() {
 // ---------- push on ----------
 // Moves the plan in `start` to the next lesson of the class, and the plan
 // there to the one after, until an empty lesson takes up the slack.
+// KS3 units never run past a half term: for a KS3 class the run stops at the
+// last lesson before the next holiday, and the plan pushed past it is dropped.
 function pushOn(start, reason, snap) {
-  const seq = classLessonsFrom(start.cls, start.date);
+  const ks3 = keyStageOf(start.cls) === "KS3";
+  const end = ks3 ? halfTermEnd(start.date) : null;
+  const seq = classLessonsFrom(start.cls, start.date).filter((l) => !end || iso(l.date) <= end.last);
   const i = seq.findIndex((l) => l.key === start.key);
   if (i < 0) return { moved: 0 };
   const run = seq.slice(i);
@@ -113,13 +121,18 @@ function pushOn(start, reason, snap) {
     if (isEmptyPlan(next)) return { moved: j };
     carry = next;
   }
-  return { moved: run.length - 1, dropped: carry.title || "One plan" };
+  return { moved: run.length - 1, dropped: carry.title || "One plan", breakLabel: end && end.label };
 }
+
+// Why the last plan fell off the end of a push.
+const droppedWhy = (res) => res.breakLabel
+  ? `"${res.dropped}" was dropped: KS3 units end before ${res.breakLabel}`
+  : `"${res.dropped}" ran past the end of term`;
 
 function pushOnMessage(res, cls) {
   if (!res.moved && !res.dropped) return `Marked as moved on. There was no plan to move.`;
-  let m = `${cls}: ${res.moved} plan${res.moved === 1 ? "" : "s"} moved on by one lesson.`;
-  if (res.dropped) m += ` "${res.dropped}" ran past the end of term.`;
+  let m = res.moved ? `${cls}: ${res.moved} plan${res.moved === 1 ? "" : "s"} moved on by one lesson.` : `${cls}: no later lesson before the break.`;
+  if (res.dropped) m += ` ${droppedWhy(res)}.`;
   return m;
 }
 
@@ -229,7 +242,7 @@ function submitDisrupt(form) {
   const keys = [...form.querySelectorAll("input[name=k]:checked")].map((x) => x.value);
   const snap = newSnap();
   remember(snap, "days", k);
-  state.days[k] = { on: true, reason, t: Date.now() };
+  state.days[k] = { ...(state.days[k] || {}), on: true, reason, t: Date.now() };
   let moved = 0;
   const notes = [];
   for (const key of keys) {
@@ -237,7 +250,7 @@ function submitDisrupt(form) {
     if (!l) continue;
     const res = pushOn(l, reason || "Disrupted day", snap);
     moved += res.moved;
-    if (res.dropped) notes.push(`${l.cls}'s last plan ran past the end of term`);
+    if (res.dropped) notes.push(`${l.cls}: ${droppedWhy(res)}`);
   }
   save();
   disruptOpen = null;
@@ -371,7 +384,7 @@ function handleWorkflowAction(act, el) {
     case "undisrupt": {
       const snap = newSnap();
       remember(snap, "days", el.dataset.day);
-      state.days[el.dataset.day] = { on: false, t: Date.now() };
+      state.days[el.dataset.day] = { ...(state.days[el.dataset.day] || {}), on: false, t: Date.now() };
       save(); route();
       offerUndo("Label removed. Plans stay where they are: use Undo on the shuffle to move them back.", snap);
       return true;

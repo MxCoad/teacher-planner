@@ -1,4 +1,5 @@
-// Prototype P4: import a scheme of work (import.js).
+// Prototype P5: units and cover (units.js).
+// P4: import a scheme of work (import.js).
 // P3: classroom workflow (copy and push plans, disrupted days, homework).
 // P2 added sign-in, sync between devices, and lesson links.
 
@@ -98,6 +99,7 @@ function lessonContent(name, date, period) {
     unit: unit.unit,
     number: (n % unit.lessons.length) + 1,
     of: unit.lessons.length,
+    cycle: Math.floor(n / unit.lessons.length),
   };
 }
 
@@ -236,6 +238,7 @@ function renderToday(dateStr) {
           </div>
           ${dueToday.length ? `<div class="panel"><h3>Homework due</h3><div class="hwmini">${dueToday.map(hwCard).join("")}</div></div>` : ""}
           ${disruptPanel(d, pat)}
+          <div class="panel"><h3>Off sick or out?</h3><a class="btn ghost" href="#/cover/${iso(d)}">Make a cover pack for this day</a></div>
         </aside>
       </div>`;
   }
@@ -346,6 +349,8 @@ function renderLesson(dateStr, periodId) {
       <section class="panel">
         <h3>Lesson plan</h3>
         <label class="field"><span>Title</span><input data-note="${esc(key)}" data-cls="${esc(name)}" data-field="title" value="${esc(note.title ?? (demo ? c.title : ""))}" placeholder="What is this lesson about?" /></label>
+        <label class="field"><span>Unit</span><input data-note="${esc(key)}" data-cls="${esc(name)}" data-field="unit" value="${esc(note.unit ?? (demo ? c.unit : ""))}" list="unitNames" placeholder="Which unit is this lesson part of?" /></label>
+        <datalist id="unitNames">${unitNames(name).map((u) => `<option value="${esc(u)}"></option>`).join("")}</datalist>
         <label class="field"><span>Plan</span><textarea rows="8" data-note="${esc(key)}" data-cls="${esc(name)}" data-field="plan" placeholder="Starter, main, plenary...">${esc(plan)}</textarea></label>
         <p class="muted small" id="savedNote">Saved as you type.</p>
       </section>
@@ -385,7 +390,7 @@ function renderClasses() {
     }
     return `<a class="classcard" href="#/class/${encodeURIComponent(n)}" style="--c:${colourFor(n)}">
       <span class="cls">${esc(n)}</span>
-      <span class="meta">${perWeek} lesson${perWeek === 1 ? "" : "s"} a week${room ? ` · ${esc(room)}` : ""}</span>
+      <span class="meta">${esc(keyStageOf(n))} · ${perWeek} lesson${perWeek === 1 ? "" : "s"} a week${room ? ` · ${esc(room)}` : ""}</span>
       ${state.mode === "demo" ? `<span class="meta">${esc((UNITS[n] || {}).unit || "")}</span>` : ""}
     </a>`;
   }).join("");
@@ -428,6 +433,8 @@ function renderClass(name) {
           <h3>Homework</h3>
           ${openHw.length ? `<div class="hwmini">${openHw.map(hwCard).join("")}</div>` : `<p class="muted">No open homework. Set it from a lesson.</p>`}
         </section>
+        ${coveragePanel(name)}
+        ${keyStagePanel(name)}
         <section class="panel">
           <h3>Class size</h3>
           <label class="field"><span>Pupils (for hand-in ticks)</span><input type="number" min="1" max="60" data-class-size="${esc(name)}" value="${classSize(name)}" /></label>
@@ -465,6 +472,7 @@ function route() {
     case "classes": return renderClasses();
     case "class": return renderClass(a);
     case "import": return renderImport(a);
+    case "cover": return renderCover(a);
     case "todo": return renderTodo();
     case "homework": return renderHomework(a);
     case "setup": return renderSetup();
@@ -533,6 +541,7 @@ document.addEventListener("click", (e) => {
     if (act === "start-blank") return startBlank();
     if (handleWorkflowAction(act, a)) return;
     if (handleImportAction(act, a)) return;
+    if (handleUnitsAction(act)) return;
     if (handleSetupAction(act, a)) return;
     handleAccountAction(act);
     return;
@@ -571,6 +580,7 @@ document.addEventListener("change", (e) => {
   }
   if (handleWorkflowChange(el)) return;
   if (handleImportChange(el)) return;
+  if (handleUnitsChange(el)) return;
   handleSetupChange(el);
 });
 
