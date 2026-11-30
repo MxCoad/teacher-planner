@@ -4,7 +4,15 @@ A timetable-driven planner for teachers that runs in the browser on a phone, lap
 
 Built in Rapid Application Development cycles: each prototype is used in real school weeks and reviewed before the next one starts.
 
-## Prototype P4: import a scheme of work (current)
+## Prototype P5: units and cover (current)
+
+- **Key stage per class**: guessed from the class name (7, 8 and 9 are KS3) and changeable on the class page. The Classes page shows it.
+- **KS3 half-term rule**: KS3 units never run past one half term. When Push on or a disrupted day moves a KS3 plan past the last lesson before a holiday, that plan is dropped instead of carried on, and the message says which one went. Undo brings it back. A holiday of three or more weekdays counts as a break; single INSET days and bank holidays don't. Other key stages carry on as before.
+- **Units travel with plans**: a lesson's unit moves with its plan when it is pushed, copied or rolled on. Set or change a lesson's unit on its page; imports fill it in.
+- **Unit coverage**: the class page lists this year's units in order, with lessons taught out of lessons planned, the dates they run, and a warning when a KS3 unit runs past a holiday.
+- **Cover pack**: from the day view, choose **Make a cover pack for this day**. It lists every lesson with class, room, plan, resource links (printed with their web address) and homework to collect or set. Add notes for the whole day and instructions for each lesson, then Print.
+
+## Prototype P4: import a scheme of work
 
 - Open a class and choose **Import scheme of work**.
 - Copy the table from Word, Excel, Google Sheets or Google Docs and paste it in, upload a .csv or saved web page, or fetch a web page by its address (pages on the planner's own site, such as the KS3 curriculum page, always work). Hyperlinks come across as lesson links.

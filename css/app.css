@@ -390,3 +390,35 @@ input[type="date"], input[type="time"], .hrow input, .prow input, .patname, .ttg
 .unitchecks { columns: 2 260px; }
 .unitchecks li { break-inside: avoid; }
 .panel details summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
+
+/* ---------- P5: units and cover ---------- */
+.units { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-direction: column; gap: 10px; }
+.units li { display: flex; flex-direction: column; gap: 3px; }
+.units .row1 { display: flex; justify-content: space-between; gap: 8px; }
+.units .uname { font-weight: 600; font-size: 0.9rem; }
+.units li.done .bar span { opacity: 0.55; }
+.units a { color: var(--accent); }
+.printonly { display: none; }
+.coverlist { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.coverlist .panel + .panel { margin-top: 0; }
+.coverlesson { border-left: 5px solid var(--c); }
+.coverlesson .row1 { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 0.9rem; }
+.coverlesson h2 { font-size: 1.2rem; margin: 6px 0 2px; }
+.coverlesson h3 { margin: 12px 0 4px; }
+.plantext { white-space: pre-wrap; margin: 8px 0; }
+.coverlinks { margin: 0; padding-left: 18px; }
+.coverlinks .url { color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+.covergeneral .field { margin-bottom: 4px; }
+
+@media print {
+  :root { --bg: #fff; --surface: #fff; --ink: #000; --muted: #444; --line: #bbb; color-scheme: light; }
+  body { background: #fff; font-size: 11pt; }
+  .nav, .banner, #toast, .noprint { display: none !important; }
+  .printonly { display: block; }
+  .shell { display: block; }
+  main { padding: 0; max-width: none; }
+  .panel { box-shadow: none; }
+  .coverlesson { break-inside: avoid; }
+  .covergeneral:not(:has(.printonly)) { display: none; }
+  a { text-decoration: none; }
+}
