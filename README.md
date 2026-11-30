@@ -4,7 +4,14 @@ A timetable-driven planner for teachers that runs in the browser on a phone, lap
 
 Built in Rapid Application Development cycles: each prototype is used in real school weeks and reviewed before the next one starts.
 
-## Prototype P5: units and cover (current)
+## Prototype P6: projector board (current)
+
+- **Board** in the menu, or **Projector board** on a lesson page, opens a two-column board for the class: a happy face for pupils doing well, a sad face for warnings.
+- Type a name and add it to either side. On the sad side, +1 adds a warning; the third shows as a detention. Arrows move someone across, × takes them off.
+- **Float on top of slides** (Chrome and Edge) opens a small window that stays above PowerPoint and Google Slides; drag it to the projector screen. **Pop out** opens the board in its own window, with a full-screen button. Changes show in every open copy.
+- Names stay on this device only: they are kept apart from the synced planner, the board starts empty each day and when you change class, and Sign out and clear removes them.
+
+## Prototype P5: units and cover
 
 - **Key stage per class**: guessed from the class name (7, 8 and 9 are KS3) and changeable on the class page. The Classes page shows it.
 - **KS3 half-term rule**: KS3 units never run past one half term. When Push on or a disrupted day moves a KS3 plan past the last lesson before a holiday, that plan is dropped instead of carried on, and the message says which one went. Undo brings it back. A holiday of three or more weekdays counts as a break; single INSET days and bank holidays don't. Other key stages carry on as before.

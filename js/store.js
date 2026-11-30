@@ -56,7 +56,7 @@ function saveState(state, opts = {}) {
 }
 
 function clearState() {
-  try { localStorage.removeItem(STORE_KEY); } catch {}
+  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem("planner.board.v1"); } catch {}
 }
 
 // A full backup in one JSON file.

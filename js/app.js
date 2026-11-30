@@ -1,4 +1,5 @@
-// Prototype P5: units and cover (units.js).
+// Prototype P6: projector board (board.js).
+// P5: units and cover (units.js).
 // P4: import a scheme of work (import.js).
 // P3: classroom workflow (copy and push plans, disrupted days, homework).
 // P2 added sign-in, sync between devices, and lesson links.
@@ -343,7 +344,7 @@ function renderLesson(dateStr, periodId) {
         ${note.moved ? `<p class="warn">This lesson's plan was moved on (${esc(note.moved)}). Anything you plan here stays here.</p>` : ""}
         ${c.unit ? `<p class="muted">${esc(c.unit)}${c.of ? `, lesson ${c.number} of ${c.of}` : ""}</p>` : ""}
       </div>
-      <a class="btn ghost" href="#/today/${iso(d)}">Back to day</a>
+      <span class="btnrow"><button class="btn ghost" data-action="board-for" data-cls="${esc(name)}">Projector board</button><a class="btn ghost" href="#/today/${iso(d)}">Back to day</a></span>
     </header>
     <div class="lessongrid">
       <section class="panel">
@@ -473,6 +474,7 @@ function route() {
     case "class": return renderClass(a);
     case "import": return renderImport(a);
     case "cover": return renderCover(a);
+    case "board": return renderBoard(a);
     case "todo": return renderTodo();
     case "homework": return renderHomework(a);
     case "setup": return renderSetup();
@@ -542,6 +544,7 @@ document.addEventListener("click", (e) => {
     if (handleWorkflowAction(act, a)) return;
     if (handleImportAction(act, a)) return;
     if (handleUnitsAction(act)) return;
+    if (handleBoardAction(act, a)) return;
     if (handleSetupAction(act, a)) return;
     handleAccountAction(act);
     return;
@@ -581,6 +584,7 @@ document.addEventListener("change", (e) => {
   if (handleWorkflowChange(el)) return;
   if (handleImportChange(el)) return;
   if (handleUnitsChange(el)) return;
+  if (handleBoardChange(el)) return;
   handleSetupChange(el);
 });
 
