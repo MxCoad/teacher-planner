@@ -1,4 +1,5 @@
-// Prototype P6: projector board (board.js).
+// Prototype P7: seating plans (seating.js).
+// P6: projector board (board.js).
 // P5: units and cover (units.js).
 // P4: import a scheme of work (import.js).
 // P3: classroom workflow (copy and push plans, disrupted days, homework).
@@ -424,7 +425,7 @@ function renderClass(name) {
   view.innerHTML = `
     <header class="pagehead lessonhead" style="--c:${colourFor(name)}">
       <div><p class="eyebrow"><a href="#/classes">Classes</a></p><h1>${esc(name)}</h1><p class="muted">Last week to four weeks ahead</p></div>
-      <span class="btnrow"><a class="btn ghost" href="#/import/${encodeURIComponent(name)}">Import scheme of work</a><button class="btn ghost" data-action="roll-open">Roll lessons on</button></span>
+      <span class="btnrow"><a class="btn ghost" href="#/import/${encodeURIComponent(name)}">Import scheme of work</a><button class="btn ghost" data-action="roll-open">Roll lessons on</button><a class="btn ghost" href="#/seating/${encodeURIComponent(name)}">Seating plan</a></span>
     </header>
     ${rollPanel(name)}
     <div class="classcols">
@@ -475,6 +476,7 @@ function route() {
     case "import": return renderImport(a);
     case "cover": return renderCover(a);
     case "board": return renderBoard(a);
+    case "seating": return renderSeating(a);
     case "todo": return renderTodo();
     case "homework": return renderHomework(a);
     case "setup": return renderSetup();
@@ -521,7 +523,7 @@ function handleUpload(file, statusEl) {
         toast("Backup restored.");
       } else {
         const mine = state.mode === "mine";
-        state = { ...freshState(), ...(mine ? { todos: state.todos, notes: state.notes, homework: state.homework, days: state.days, classes: state.classes, imports: state.imports } : {}), mode: "mine", setup: res.setup, stamps: { setup: Date.now() } };
+        state = { ...freshState(), ...(mine ? { todos: state.todos, notes: state.notes, homework: state.homework, days: state.days, classes: state.classes, imports: state.imports, seating: state.seating } : {}), mode: "mine", setup: res.setup, stamps: { setup: Date.now() } };
         save();
         go("#/today");
         toast(`Imported ${res.setup.patterns.length} day pattern${res.setup.patterns.length === 1 ? "" : "s"} and ${classNames().length} classes.`);
@@ -536,6 +538,7 @@ function handleUpload(file, statusEl) {
 // ---------- events ----------
 document.addEventListener("click", (e) => {
   if (handleWorkflowClick(e)) return;
+  if (handleSeatingClick(e)) return;
   const a = e.target.closest("[data-action]");
   if (a) {
     const act = a.dataset.action;
@@ -545,6 +548,7 @@ document.addEventListener("click", (e) => {
     if (handleImportAction(act, a)) return;
     if (handleUnitsAction(act)) return;
     if (handleBoardAction(act, a)) return;
+    if (handleSeatingAction(act, a)) return;
     if (handleSetupAction(act, a)) return;
     handleAccountAction(act);
     return;
@@ -585,6 +589,7 @@ document.addEventListener("change", (e) => {
   if (handleImportChange(el)) return;
   if (handleUnitsChange(el)) return;
   if (handleBoardChange(el)) return;
+  if (handleSeatingChange(el)) return;
   handleSetupChange(el);
 });
 

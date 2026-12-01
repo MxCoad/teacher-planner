@@ -422,3 +422,31 @@ input[type="date"], input[type="time"], .hrow input, .prow input, .patname, .ttg
   .covergeneral:not(:has(.printonly)) { display: none; }
   a { text-decoration: none; }
 }
+
+/* ---------- P7: seating plans ---------- */
+.stwrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+@media (max-width: 960px) { .stwrap { grid-template-columns: 1fr; } }
+.stroom { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); }
+.stfront { text-align: center; font-size: 0.8rem; color: var(--muted); border: 2px solid var(--line); border-radius: 8px; padding: 4px; margin: 4px 15% 10px; }
+.stroom .stfront:last-of-type:not(:first-child) { margin: 10px 15% 4px; }
+.stgrid { display: grid; gap: 4px; }
+.st { font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 6px; cursor: pointer; min-width: 0; }
+.stgrid .st { aspect-ratio: 1.25; padding: 0; font-size: clamp(0.7rem, 2.2vw, 1.1rem); }
+.st.floor { background: transparent; border: 1px dashed transparent; }
+.stgrid.desks .st.floor { border-color: var(--line); }
+.stgrid.desks .st.floor:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.st.desk { background: color-mix(in srgb, var(--c, var(--accent)) 10%, var(--surface)); border: 2px solid color-mix(in srgb, var(--c, var(--accent)) 45%, var(--line)); color: var(--ink); }
+.st.desk.taken { background: color-mix(in srgb, var(--c, var(--accent)) 28%, var(--surface)); }
+.st.picked, .st.chip.picked { outline: 3px solid var(--now); outline-offset: 1px; }
+.sttray { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; min-height: 40px; }
+.st.chip { min-width: 40px; min-height: 40px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); }
+.btnrow.seg { margin-bottom: 10px; }
+.stsize { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+@media print {
+  .stwrap { display: block; }
+  .stroom { border: 0; padding: 0; }
+  .st.desk { border: 2px solid #000; background: #fff !important; color: #000; }
+  .st.floor { border: 0 !important; }
+  .stgrid .st { font-size: 14pt; }
+  .pagehead .muted { display: none; }
+}

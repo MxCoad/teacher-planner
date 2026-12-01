@@ -4,7 +4,14 @@ A timetable-driven planner for teachers that runs in the browser on a phone, lap
 
 Built in Rapid Application Development cycles: each prototype is used in real school weeks and reviewed before the next one starts.
 
-## Prototype P6: projector board (current)
+## Prototype P7: seating plans (current)
+
+- Open a class and choose **Seating plan**. Each class has its own room, which syncs to your other devices.
+- **Arrange desks**: start from a layout (rows of pairs, groups of four, horseshoe, computer room, single rows or an empty room), set the rows and columns, tap squares to add or remove desks, or copy the room from another class.
+- **Seat pupils** by register number: tap a number and then a desk, tap a seated pupil and then another desk to move or swap them, or drag on a computer. **Fill in order**, **Shuffle** and **Clear seats** can all be undone.
+- **Print** it, viewed from the front of the room or from the back. No names are stored until class lists arrive.
+
+## Prototype P6: projector board
 
 - **Board** in the menu, or **Projector board** on a lesson page, opens a two-column board for the class: a happy face for pupils doing well, a sad face for warnings.
 - Type a name and add it to either side. On the sad side, +1 adds a warning; the third shows as a detention. Arrows move someone across, × takes them off.
