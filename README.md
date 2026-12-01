@@ -4,6 +4,12 @@ A timetable-driven planner for teachers that runs in the browser on a phone, lap
 
 Built in Rapid Application Development cycles: each prototype is used in real school weeks and reviewed before the next one starts.
 
+## Break and lunch: duties and clubs
+
+- Break and lunch are never lessons: no plans, homework, classes or seating. In Setup, each bell time has a **Break** tick; names with break, lunch or recess are ticked for you.
+- On the day view, each break shows **Add a duty or club**: say where you're on duty, and/or the club or intervention you run and its room. It repeats every week on that weekday. The week view and the Setup grid show the same.
+- A class name that an older setup put in a break slot is read as a duty if it mentions one, otherwise as a club.
+
 ## Prototype P7: seating plans (current)
 
 - Open a class and choose **Seating plan**. Each class has its own room, which syncs to your other devices.

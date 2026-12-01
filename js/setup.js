@@ -24,13 +24,17 @@ function renderSetup() {
         <input aria-label="Period name" data-per="${pi}:${ri}" data-field="label" value="${esc(p.label)}" />
         <input type="time" aria-label="Start" data-per="${pi}:${ri}" data-field="start" value="${esc(p.start)}" />
         <input type="time" aria-label="End" data-per="${pi}:${ri}" data-field="end" value="${esc(p.end)}" />
+        <label class="brkchk" title="Break or lunch: not a lesson"><input type="checkbox" data-per-break="${pi}:${ri}" ${isBreak(p) ? "checked" : ""} /> Break</label>
         <button class="x" data-action="per-del" data-i="${pi}:${ri}" aria-label="Remove period">×</button>
       </div>`;
     }).join("");
     const sortedDays = pat.days.slice().sort((a, b) => a - b);
     const gridHead = sortedDays.map((d) => `<th>${DAY_SHORT[d]}</th>`).join("");
     const gridRows = pat.periods.map((p) => {
-      if (isBreak(p)) return `<tr class="brk"><th scope="row">${esc(p.label)}</th><td colspan="${sortedDays.length}"></td></tr>`;
+      if (isBreak(p)) return `<tr class="brk"><th scope="row">${esc(p.label)}<span>${esc(p.start)}</span></th>${sortedDays.map((d) => {
+        const b = breakInfoDay(pat, d, p);
+        return `<td><input aria-label="${DAY_SHORT[d]} ${esc(p.label)} duty" data-cell="${pi}:${d}:${esc(p.id)}" data-field="duty" value="${esc(b.duty)}" placeholder="Duty: where?" /><input aria-label="${DAY_SHORT[d]} ${esc(p.label)} club" class="room" data-cell="${pi}:${d}:${esc(p.id)}" data-field="club" value="${esc(b.club)}" placeholder="Club or intervention" /></td>`;
+      }).join("")}</tr>`;
       const cells = sortedDays.map((d) => {
         const c = pat.grid[`${d}_${p.id}`] || {};
         return `<td><input list="classList" aria-label="${DAY_SHORT[d]} ${esc(p.label)} class" data-cell="${pi}:${d}:${esc(p.id)}" data-field="subject" value="${esc(c.subject || "")}" placeholder="Free" /><input aria-label="${DAY_SHORT[d]} ${esc(p.label)} room" class="room" data-cell="${pi}:${d}:${esc(p.id)}" data-field="room" value="${esc(c.room || "")}" placeholder="Room" /></td>`;
@@ -46,10 +50,10 @@ function renderSetup() {
       <div class="pcols">
         <div>
           <h4>Bell times</h4>
-          <div class="prow head"><span>Name</span><span>Start</span><span>End</span><span></span></div>
+          <div class="prow head"><span>Name</span><span>Start</span><span>End</span><span>Type</span><span></span></div>
           ${periods}
           <button class="btn ghost small" data-action="per-add" data-i="${pi}">Add a period</button>
-          <p class="muted small">Name a slot "Break" or "Lunch" and it shows as a divider.</p>
+          <p class="muted small">Tick Break for break and lunch: they hold duties and clubs, not lessons. Names with break, lunch or recess are ticked for you.</p>
         </div>
         <div class="gridwrap">
           <h4>Timetable</h4>
@@ -171,6 +175,12 @@ function handleSetupChange(el) {
     rerenderSetup();
     return;
   }
+  if (d.perBreak !== undefined) {
+    const [pi, ri] = d.perBreak.split(":").map(Number);
+    s.patterns[pi].periods[ri].kind = el.checked ? "break" : "lesson";
+    rerenderSetup();
+    return;
+  }
   if (d.per !== undefined) {
     const [pi, ri] = d.per.split(":").map(Number);
     s.patterns[pi].periods[ri][d.field] = el.value;
@@ -182,9 +192,15 @@ function handleSetupChange(el) {
     const pid = rest.join(":");
     const pat = s.patterns[Number(pi)];
     const key = `${day}_${pid}`;
+    // A break cell edited here keeps its duty, club and room, and drops any
+    // old class name typed into it.
+    if (d.field === "duty" || d.field === "club") {
+      const b = breakInfoDay(pat, Number(day), { id: pid });
+      pat.grid[key] = { ...b, [d.field]: el.value.trim() };
+    }
     const c = (pat.grid[key] ||= { subject: "", room: "" });
-    c[d.field] = el.value.trim();
-    if (!c.subject && !c.room) delete pat.grid[key];
+    if (d.field !== "duty" && d.field !== "club") c[d.field] = el.value.trim();
+    if (!c.subject && !c.room && !c.duty && !c.club) delete pat.grid[key];
     // Fill in the room the class usually uses.
     if (d.field === "subject" && c.subject && !c.room) {
       for (const p of s.patterns) for (const v of Object.values(p.grid)) if (v !== c && v.subject === c.subject && v.room) { c.room = v.room; break; }

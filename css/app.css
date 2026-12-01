@@ -300,7 +300,7 @@ input[type="date"], input[type="time"], .hrow input, .prow input, .patname, .ttg
 .daychk { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
 .pcols { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; align-items: start; }
 @media (max-width: 1000px) { .pcols { grid-template-columns: 1fr; } }
-.prow { display: grid; grid-template-columns: minmax(0, 1fr) 92px 92px 32px; gap: 6px; margin-bottom: 6px; align-items: center; }
+.prow { display: grid; grid-template-columns: minmax(0, 1fr) 92px 92px 64px 32px; gap: 6px; margin-bottom: 6px; align-items: center; }
 .prow.head { font-size: 0.75rem; color: var(--muted); margin-bottom: 2px; }
 .prow.bad input[type="time"] { border-color: #dc2626; }
 .gridwrap { overflow-x: auto; min-width: 0; }
@@ -450,3 +450,19 @@ input[type="date"], input[type="time"], .hrow input, .prow input, .patname, .ttg
   .stgrid .st { font-size: 14pt; }
   .pagehead .muted { display: none; }
 }
+
+/* ---------- break and lunch: duties and clubs ---------- */
+.slot.breakslot .card { background: transparent; box-shadow: none; border-style: dashed; border-left-width: 1px; padding: 6px 10px; }
+.slot.breakslot.busy .card { background: var(--surface); border-style: solid; }
+.slot.breakslot .cls { font-weight: 600; color: var(--muted); }
+.slot.breakslot .row1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.bks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; text-decoration: none; }
+.bk { font-size: 0.78rem; font-weight: 600; border-radius: 99px; padding: 1px 8px; }
+.bk.duty { background: color-mix(in srgb, var(--now) 22%, var(--surface)); color: var(--ink); }
+.bk.club { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--ink); }
+.bkform { display: block; }
+.bkform .field { margin: 6px 0; }
+.week tr.brkrow th, .week td.brkcell { background: color-mix(in srgb, var(--line) 35%, transparent); font-size: 0.8rem; }
+.week td.brkcell .bks { margin: 0; }
+.brkchk { display: inline-flex; align-items: center; gap: 3px; font-size: 0.75rem; color: var(--muted); cursor: pointer; }
+

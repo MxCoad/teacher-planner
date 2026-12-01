@@ -30,9 +30,12 @@ const today = () => { const t = new Date(); return new Date(t.getFullYear(), t.g
 const minutes = (hhmm) => { const [h, m] = (hhmm || "0:0").split(":").map(Number); return h * 60 + m; };
 
 // ---------- timetable helpers ----------
-const isBreak = (p) => /break|lunch/i.test(p.label);
+// Break and lunch are never lessons. A period is a break when Setup says so,
+// or, if Setup hasn't said, when its name mentions break, lunch or recess.
+const isBreak = (p) => (p.kind ? p.kind === "break" : /break|lunch|recess/i.test(p.label || ""));
 const patternFor = (d) => setup().patterns.find((p) => p.days.includes(dow(d)));
 const slotOf = (pat, d, period) => {
+  if (isBreak(period)) return null;
   const s = pat.grid[`${dow(d)}_${period.id}`];
   return s && s.subject && s.subject.trim() ? s : null;
 };
@@ -56,7 +59,10 @@ function dayOff(d) {
 
 function classNames() {
   const set = new Set();
-  for (const pat of setup().patterns) for (const v of Object.values(pat.grid)) if (v && v.subject && v.subject.trim()) set.add(v.subject.trim());
+  for (const pat of setup().patterns) {
+    const breaks = new Set(pat.periods.filter(isBreak).map((p) => p.id));
+    for (const [k, v] of Object.entries(pat.grid)) if (v && v.subject && v.subject.trim() && !breaks.has(k.slice(k.indexOf("_") + 1))) set.add(v.subject.trim());
+  }
   return [...set].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
@@ -224,7 +230,8 @@ function renderToday(dateStr) {
           ${now ? `<span class="nowtag">Now</span>` : ""}
         </a>`;
       }
-      if (isBreak(p) || /reg/i.test(p.label)) return `<div class="slot divider ${now ? "now" : ""}">${time}<span class="label">${esc(p.label)}</span></div>`;
+      if (isBreak(p)) return breakSlot(d, pat, p, now, time);
+      if (/reg/i.test(p.label)) return `<div class="slot divider ${now ? "now" : ""}">${time}<span class="label">${esc(p.label)}</span></div>`;
       return `<div class="slot free ${now ? "now" : ""}">${time}<span class="card"><span class="cls">${esc(p.label)}</span><span class="meta">Free period</span></span></div>`;
     }).join("");
     const todayTodos = state.todos.filter((t) => t.when === "today" && !t.done && !t.deleted);
@@ -267,7 +274,7 @@ function renderWeek(dateStr) {
   const mon = mondayOf(dateStr && validIso(dateStr) ? parseIso(dateStr) : today());
   const days = [0, 1, 2, 3, 4].map((i) => addDays(mon, i));
   const labels = [];
-  for (const pat of setup().patterns) for (const p of pat.periods) if (!isBreak(p) && !labels.includes(p.label)) labels.push(p.label);
+  for (const pat of setup().patterns) for (const p of pat.periods) if (!labels.includes(p.label)) labels.push(p.label);
   const head = days.map((d) => `<th class="${iso(d) === iso(today()) ? "is-today" : ""}"><a href="#/today/${iso(d)}">${esc(DAY_SHORT[dow(d)])} <span>${d.getDate()} ${MONTHS[d.getMonth()]}</span>${dayInfo(d) ? `<em class="dis">${esc(dayInfo(d).reason || "Disrupted")}</em>` : ""}</a></th>`).join("");
   const rows = labels.map((label, ri) => {
     const cells = days.map((d) => {
@@ -276,6 +283,7 @@ function renderWeek(dateStr) {
       const pat = patternFor(d);
       const p = pat.periods.find((x) => x.label === label);
       if (!p) return `<td class="none"></td>`;
+      if (isBreak(p)) return breakWeekCell(d, pat, p);
       const s = slotOf(pat, d, p);
       if (!s) return `<td class="freecell"><span class="t">${esc(p.start)}</span></td>`;
       const name = s.subject.trim();
@@ -287,7 +295,8 @@ function renderWeek(dateStr) {
         ${c.title ? `<span class="title">${esc(c.title)}</span>` : moved ? `<span class="title muted">Moved on</span>` : ""}
       </a></td>`;
     }).join("");
-    return `<tr><th scope="row">${esc(label)}</th>${cells}</tr>`;
+    const brk = setup().patterns.some((pat) => pat.periods.some((x) => x.label === label && isBreak(x)));
+    return `<tr class="${brk ? "brkrow" : ""}"><th scope="row">${esc(label)}</th>${cells}</tr>`;
   }).join("");
 
   view.innerHTML = `
@@ -388,7 +397,8 @@ function renderClasses() {
   const cards = names.map((n) => {
     let perWeek = 0, room = "";
     for (const pat of setup().patterns) for (const [k, v] of Object.entries(pat.grid)) {
-      if (v && v.subject && v.subject.trim() === n && pat.days.includes(Number(k.split("_")[0]))) { perWeek++; room = room || v.room || ""; }
+      const per = pat.periods.find((x) => x.id === k.slice(k.indexOf("_") + 1));
+      if (v && v.subject && v.subject.trim() === n && pat.days.includes(Number(k.split("_")[0])) && per && !isBreak(per)) { perWeek++; room = room || v.room || ""; }
     }
     return `<a class="classcard" href="#/class/${encodeURIComponent(n)}" style="--c:${colourFor(n)}">
       <span class="cls">${esc(n)}</span>
@@ -549,6 +559,7 @@ document.addEventListener("click", (e) => {
     if (handleUnitsAction(act)) return;
     if (handleBoardAction(act, a)) return;
     if (handleSeatingAction(act, a)) return;
+    if (handleBreakAction(act, a)) return;
     if (handleSetupAction(act, a)) return;
     handleAccountAction(act);
     return;
@@ -613,6 +624,7 @@ document.addEventListener("submit", (e) => {
   const auth = e.target.closest("[data-auth]");
   if (auth) { e.preventDefault(); handleAuthSubmit(auth, e.submitter); return; }
   if (handleWorkflowSubmit(e)) return;
+  if (handleBreakSubmit(e)) return;
   if (handleImportSubmit(e)) return;
   const lf = e.target.closest("[data-link]");
   if (lf) {
