@@ -144,7 +144,12 @@ function parseTimetableSetup(text) {
       name: p.name || "Pattern",
       days: Array.isArray(p.days) ? p.days : [],
       grid: p.grid || {},
-      periods: (p.periods || []).map((pd) => ({ id: pd.id || id(), label: pd.label || "", start: pd.start || "", end: pd.end || "" })),
+      periods: (p.periods || []).map((pd) => {
+        const per = { id: pd.id || id(), label: pd.label || "", start: pd.start || "", end: pd.end || "" };
+        const t = String(pd.kind || pd.type || "").toLowerCase();
+        if (/break|lunch/.test(t) || pd.isBreak === true || pd.break === true) per.kind = "break";
+        return per;
+      }),
     })),
     holidays: (c.holidays || []).map((h) => ({ label: h.label || "", start: h.start || "", end: h.end || "" })),
   };
