@@ -60,6 +60,7 @@ function mergeStates(local, remote) {
   out.days = mergeMap(local.days, remote.days);
   out.classes = mergeMap(local.classes, remote.classes);
   out.imports = mergeMap(local.imports, remote.imports);
+  out.seating = mergeMap(local.seating, remote.seating);
   out.todos = mergeList(local.todos, remote.todos);
   out.homework = mergeList(local.homework, remote.homework);
   out.savedAt = local.savedAt;
@@ -81,7 +82,7 @@ function mergeList(local = [], remote = []) {
   return [...m.values()];
 }
 
-const fingerprint = (s) => JSON.stringify([s.mode, s.setup, s.colours, s.notes, s.todos, s.homework || [], s.days || {}, s.classes || {}, s.imports || {}]);
+const fingerprint = (s) => JSON.stringify([s.mode, s.setup, s.colours, s.notes, s.todos, s.homework || [], s.days || {}, s.classes || {}, s.imports || {}, s.seating || {}]);
 
 // ---------- syncing ----------
 async function syncNow() {
