@@ -452,6 +452,7 @@ function renderClass(name) {
           <label class="field"><span>Pupils (for hand-in ticks)</span><input type="number" min="1" max="60" data-class-size="${esc(name)}" value="${classSize(name)}" /></label>
           <p class="muted small">Ticks use register numbers, so no names are stored.</p>
         </section>
+        ${classDeletePanel(name)}
       </aside>
     </div>`;
   setActiveNav("classes");
@@ -560,6 +561,7 @@ document.addEventListener("click", (e) => {
     if (handleBoardAction(act, a)) return;
     if (handleSeatingAction(act, a)) return;
     if (handleBreakAction(act, a)) return;
+    if (handleClassDeleteAction(act, a)) return;
     if (handleSetupAction(act, a)) return;
     handleAccountAction(act);
     return;
@@ -601,6 +603,7 @@ document.addEventListener("change", (e) => {
   if (handleUnitsChange(el)) return;
   if (handleBoardChange(el)) return;
   if (handleSeatingChange(el)) return;
+  if (handleClassDeleteChange(el)) return;
   handleSetupChange(el);
 });
 
