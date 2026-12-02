@@ -29,7 +29,12 @@ function initSync() {
     sync.user = session ? session.user : null;
     if (event === "PASSWORD_RECOVERY") { go("#/account/new-password"); return; }
     if (!sync.user) { sync.status = "signed-out"; renderBanner(); if (location.hash.startsWith("#/account")) renderAccount(); return; }
-    if (sync.user.id !== was) setTimeout(syncNow, 0);
+    if (sync.user.id !== was) {
+      // SIGNED_IN is someone signing in now; INITIAL_SESSION is a session
+      // restored when the page loads.
+      sync.freshSignIn = event === "SIGNED_IN";
+      setTimeout(syncNow, 0);
+    }
   });
   window.addEventListener("online", () => syncNow());
   window.addEventListener("offline", () => { if (sync.user) { sync.status = "offline"; renderBanner(); } });
@@ -96,10 +101,25 @@ async function syncNow() {
     const { data: row, error } = await sync.client.from("planner_state").select("data").eq("user_id", sync.user.id).maybeSingle();
     if (error) throw error;
     const remote = row && row.data;
+    const owner = getOwner();
+    let note = "";
+    if (owner && owner !== sync.user.id) {
+      // This browser holds another account's planner (they signed out without
+      // clearing). Never upload or merge it into this account: clear it first.
+      clearState();
+      state = freshState();
+      note = "This browser had someone else's planner on it, so it was cleared before syncing yours.";
+    }
+    // A browser that has never synced with this account, where someone has just
+    // signed in, takes the account's copy. Otherwise a blank "Start from scratch"
+    // timetable would count as the newest edit and replace the real one.
+    // A session restored on page load (a device that synced before owners were
+    // recorded) merges as before.
+    const neverSynced = !owner && sync.freshSignIn;
     const before = fingerprint(state);
     let next;
     if (!remote) next = state;
-    else if (state.mode !== "mine") next = { ...freshState(), ...remote, savedAt: state.savedAt }; // a new or demo device takes the server copy
+    else if (state.mode !== "mine" || neverSynced || note) next = { ...freshState(), ...remote, savedAt: state.savedAt }; // a new, demo or never-synced device takes the server copy
     else next = mergeStates(state, remote);
 
     if (next.mode === "mine") {
@@ -110,7 +130,10 @@ async function syncNow() {
         if (upErr) throw upErr;
       }
     }
-    if (fingerprint(next) !== before) {
+    setOwner(sync.user.id);
+    sync.freshSignIn = false;
+    if (note) toast(note);
+    if (fingerprint(next) !== before || note) {
       state = next;
       saveState(state, { quiet: true });
       if (isTyping()) sync.pendingRender = true; else route();
