@@ -2,6 +2,8 @@
 
 A timetable-driven planner for teachers that runs in the browser on a phone, laptop, home desktop or school PC, with nothing to install.
 
+New to the planner? Start with [Getting started](GETTING-STARTED.md).
+
 Built in Rapid Application Development cycles: each prototype is used in real school weeks and reviewed before the next one starts.
 
 ## Break and lunch: duties and clubs

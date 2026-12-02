@@ -2,6 +2,16 @@
 // When signed in, sync.js merges this copy with the server copy.
 
 const STORE_KEY = "planner.v1";
+// The account (Supabase user id) whose planner this browser holds. Kept apart
+// from the planner itself so backups, resets and demo data never carry it.
+const OWNER_KEY = "planner.owner";
+
+function getOwner() {
+  try { return localStorage.getItem(OWNER_KEY) || ""; } catch { return ""; }
+}
+function setOwner(id) {
+  try { if (id) localStorage.setItem(OWNER_KEY, id); else localStorage.removeItem(OWNER_KEY); } catch {}
+}
 
 function blankSetup() {
   return { start: "", end: "", patterns: [], holidays: [] };
@@ -56,7 +66,7 @@ function saveState(state, opts = {}) {
 }
 
 function clearState() {
-  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem("planner.board.v1"); } catch {}
+  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem("planner.board.v1"); localStorage.removeItem(OWNER_KEY); } catch {}
 }
 
 // A full backup in one JSON file.
