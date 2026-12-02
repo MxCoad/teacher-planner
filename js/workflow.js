@@ -1,6 +1,7 @@
 // Prototype P3: the classroom workflow.
 //   - copy a plan to another lesson or class
 //   - push a plan (and the ones after it) on by one lesson
+//   - delete a plan and pull the ones after it back by one lesson
 //   - disrupted days: push the day's lessons on, with undo
 //   - roll a run of plans on into later lessons (next term, next year)
 //   - homework set in one lesson, due in a later one, with hand-in ticks
@@ -134,6 +135,36 @@ function pushOnMessage(res, cls) {
   let m = res.moved ? `${cls}: ${res.moved} plan${res.moved === 1 ? "" : "s"} moved on by one lesson.` : `${cls}: no later lesson before the break.`;
   if (res.dropped) m += ` ${droppedWhy(res)}.`;
   return m;
+}
+
+// ---------- pull back ----------
+// The inverse of pushOn: deletes the plan in `start` and moves each later plan
+// of the class back by one lesson, until an empty lesson ends the run. Lessons
+// already lost (moved on, or on a disrupted day) are stepped over, so nothing
+// is pulled into a lesson that isn't happening. KS3 runs stay inside the half
+// term, as they do when pushing on.
+function pullBack(start, snap) {
+  const ks3 = keyStageOf(start.cls) === "KS3";
+  const end = ks3 ? halfTermEnd(start.date) : null;
+  const lost = (l) => dayInfo(l.date) || (state.notes[l.key] || {}).moved;
+  const seq = classLessonsFrom(start.cls, start.date).filter((l) => !end || iso(l.date) <= end.last);
+  const i = seq.findIndex((l) => l.key === start.key);
+  if (i < 0) return { moved: 0 };
+  const run = [seq[i], ...seq.slice(i + 1).filter((l) => !lost(l))];
+  const deleted = planOf(run[0]).title;
+  for (let j = 0; j < run.length; j++) {
+    const next = j + 1 < run.length ? planOf(run[j + 1]) : EMPTY_PLAN;
+    remember(snap, "notes", run[j].key);
+    putPlan(run[j], next);
+    if (isEmptyPlan(next)) return { moved: j, deleted, last: run[j] };
+  }
+  return { moved: run.length - 1, deleted };
+}
+
+function pullBackMessage(res, cls) {
+  const what = res.deleted ? `"${res.deleted}" deleted` : "Plan deleted";
+  if (!res.moved) return `${cls}: ${what}. There were no later plans to pull back.`;
+  return `${cls}: ${what}, ${res.moved} later plan${res.moved === 1 ? "" : "s"} pulled back by one lesson.${res.last ? ` ${lessonLabel(res.last)} is now free.` : ""}`;
 }
 
 // ---------- copy ----------
@@ -413,6 +444,15 @@ function handleWorkflowAction(act, el) {
       const res = pushOn(l, "Moved on", snap);
       save(); route();
       offerUndo(pushOnMessage(res, l.cls), snap);
+      return true;
+    }
+    case "pull-back": {
+      const l = lessonAt(el.dataset.key);
+      if (!l) return true;
+      const snap = newSnap();
+      const res = pullBack(l, snap);
+      save(); route();
+      offerUndo(pullBackMessage(res, l.cls), snap);
       return true;
     }
     case "copy": {

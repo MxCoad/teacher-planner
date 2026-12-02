@@ -384,7 +384,8 @@ function renderLesson(dateStr, periodId) {
           ${others ? `<label class="field"><span>Copy this plan to</span><select id="copyTarget">${others}</select></label>
           <button class="btn" data-action="copy" data-key="${esc(key)}">Copy plan</button>` : ""}
           <button class="btn ghost" data-action="push-on" data-key="${esc(key)}">Push on to the next lesson</button>
-          <p class="muted small">Pushing on moves this plan, and the ones after it, on by one lesson of ${esc(name)}. Both can be undone.</p>
+          <button class="btn ghost" data-action="pull-back" data-key="${esc(key)}">Delete and pull later lessons back</button>
+          <p class="muted small">Pushing on moves this plan, and the ones after it, on by one lesson of ${esc(name)}. Deleting removes this plan and moves the ones after it back by one lesson to fill the gap. All of these can be undone.</p>
         </section>
       </aside>
     </div>`;
