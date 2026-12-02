@@ -384,7 +384,8 @@ function renderLesson(dateStr, periodId) {
           ${others ? `<label class="field"><span>Copy this plan to</span><select id="copyTarget">${others}</select></label>
           <button class="btn" data-action="copy" data-key="${esc(key)}">Copy plan</button>` : ""}
           <button class="btn ghost" data-action="push-on" data-key="${esc(key)}">Push on to the next lesson</button>
-          <p class="muted small">Pushing on moves this plan, and the ones after it, on by one lesson of ${esc(name)}. Both can be undone.</p>
+          <button class="btn ghost" data-action="pull-back" data-key="${esc(key)}">Delete and pull later lessons back</button>
+          <p class="muted small">Pushing on moves this plan, and the ones after it, on by one lesson of ${esc(name)}. Deleting removes this plan and moves the ones after it back by one lesson to fill the gap. All of these can be undone.</p>
         </section>
       </aside>
     </div>`;
@@ -452,6 +453,7 @@ function renderClass(name) {
           <label class="field"><span>Pupils (for hand-in ticks)</span><input type="number" min="1" max="60" data-class-size="${esc(name)}" value="${classSize(name)}" /></label>
           <p class="muted small">Ticks use register numbers, so no names are stored.</p>
         </section>
+        ${classDeletePanel(name)}
       </aside>
     </div>`;
   setActiveNav("classes");
@@ -560,6 +562,7 @@ document.addEventListener("click", (e) => {
     if (handleBoardAction(act, a)) return;
     if (handleSeatingAction(act, a)) return;
     if (handleBreakAction(act, a)) return;
+    if (handleClassDeleteAction(act, a)) return;
     if (handleSetupAction(act, a)) return;
     handleAccountAction(act);
     return;
@@ -601,6 +604,7 @@ document.addEventListener("change", (e) => {
   if (handleUnitsChange(el)) return;
   if (handleBoardChange(el)) return;
   if (handleSeatingChange(el)) return;
+  if (handleClassDeleteChange(el)) return;
   handleSetupChange(el);
 });
 
